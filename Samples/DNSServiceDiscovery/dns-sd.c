@@ -24,6 +24,7 @@ int SendDnsQuery(const char *dName, int class, int type, int fd)
     }
 
     // Construct the DNS query to send
+    Log_Debug("INFO: Sending DNS query to resolve domain name [%s]...\n", dName);
     int ret = res_init();
     if (ret) {
         Log_Debug("ERROR: res_init: %d (%s)\n", errno, strerror(errno));
@@ -81,6 +82,7 @@ int ProcessMessageBySection(char *buf, ssize_t len, ns_msg msg, ns_sect section,
         (*instanceDetails)->name = NULL;
         (*instanceDetails)->host = NULL;
         (*instanceDetails)->ipv4Address.s_addr = INADDR_NONE;
+        (*instanceDetails)->port = 0;
         (*instanceDetails)->txtData = NULL;
         (*instanceDetails)->txtDataLength = 0;
     }
@@ -111,12 +113,13 @@ int ProcessMessageBySection(char *buf, ssize_t len, ns_msg msg, ns_sect section,
             // SRV record format: Priority|  Weight |   Port  |     Target
             //                   (2 Bytes)|(2 Bytes)|(2 Bytes)|(Remaining Bytes)
             const char *data = ns_rr_rdata(rr);
-            (*instanceDetails)->port =
-                (uint16_t)ns_get16(data + sizeof(uint16_t) + sizeof(uint16_t));
             int compressedTargetDomainNameLength = dn_expand(
                 buf, buf + len, data + sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t),
                 displayBuf, sizeof(displayBuf));
-            if (compressedTargetDomainNameLength > 0 && !(*instanceDetails)->host) {
+            if ((*instanceDetails)->port == 0 && compressedTargetDomainNameLength > 0 &&
+                !(*instanceDetails)->host) {
+                (*instanceDetails)->port =
+                    (uint16_t)ns_get16(data + sizeof(uint16_t) + sizeof(uint16_t));
                 (*instanceDetails)->host = strdup(displayBuf);
                 if (!(*instanceDetails)->host) {
                     Log_Debug("ERROR: strdup: %d (%s)\n", errno, strerror(errno));
@@ -185,6 +188,7 @@ int ProcessDnsResponse(int fd, ServiceInstanceDetails **instanceDetails)
 
     // Decode received response
     if (ns_initparse(answerBuf, len, &msg) != 0) {
+        Log_Debug("ERROR: ns_initparse: %d (%s)\n", errno, strerror(errno));
         goto fail;
     }
     if (ProcessMessageBySection(answerBuf, len, msg, ns_s_an, instanceDetails) != 0) {

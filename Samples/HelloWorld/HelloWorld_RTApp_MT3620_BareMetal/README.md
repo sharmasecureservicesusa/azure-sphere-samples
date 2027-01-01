@@ -1,52 +1,94 @@
 ﻿# Sample: MT3620 real-time capability application - Hello World
 
-This sample demonstrates how to create, deploy, and run [MT3620 real-time capable applications](https://docs.microsoft.com/azure-sphere/install/qs-real-time-application).
+This sample demonstrates how to create, deploy, and run [MT3620 real-time capable applications](https://learn.microsoft.com/azure-sphere/install/qs-real-time-application).
 
 This sample app for an MT3620 real-time core repeatedly transmits a simple message over a UART. These messages can be read in terminal application on a computer using a USB-to-serial adapter. By default, it uses the real-time core's dedicated UART, but if your hardware doesn't expose this UART's TX pin, then the sample can be altered to use a different UART.
 
-To use this sample, clone the repository locally if you haven't already done so:
+## Contents
 
-  ```shell
-  git clone https://github.com/Azure/azure-sphere-samples.git
-  ```
+| File/folder           | Description |
+|-----------------------|-------------|
+| `app_manifest.json`   | Application manifest file, which describes the resources. |
+| `CMakeLists.txt`      | CMake configuration file, which Contains the project information and is required for all builds. |
+| `CMakePresets.json`   | CMake presets file, which contains the information to configure the CMake project. |
+| `launch.vs.json`      | JSON file that tells Visual Studio how to deploy and debug the application. |
+| `LICENSE.txt`         | The license for this sample application. |
+| `main.c`              | Main C source code file. |
+| `README.md`           | This README file. |
+| `.vscode`             | Folder containing the JSON files that configure Visual Studio Code for deploying and debugging the application. |
+| `vcpkg-configuration.json` | Vcpkg artifacts configuration containing tools needed to build and debug this project. |
 
 ## Prerequisites
 
-1. [Seeed MT3620 Development Kit](https://aka.ms/azurespheredevkits) or other hardware that implements the [MT3620 Reference Development Board (RDB)](https://docs.microsoft.com/azure-sphere/hardware/mt3620-reference-board-design) design.
-1. A breakout board and USB-to-serial adapter (for example, [FTDI Friend](https://www.digikey.com/catalog/en/partgroup/ftdi-friend/60311)) to connect the real-time core UART to a USB port on your computer. 
-1. A terminal emulator (such as Telnet or [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) to display the output.
+This sample requires the following hardware:
 
-## Prep your device
+- An [Azure Sphere development board](https://aka.ms/azurespheredevkits).
+- A breakout board and USB-to-serial adapter (for example, [FTDI Friend](https://www.adafruit.com/product/284)) to connect the real-time core UART to a USB port on your computer.
+- A terminal emulator, such as Telnet or [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/), to display the output.
 
-To prep your device on Windows:
+## Setup
 
-1. Right-click the Azure Sphere Developer Command Prompt shortcut and select **More>Run as administrator**. 
+1. Clone the [Azure Sphere samples](https://github.com/Azure/azure-sphere-samples) repository and find the *HelloWorld_RTApp_MT3620_BareMetal* sample in the *HelloWorld* folder or download the zip file from the [Microsoft samples browser](https://learn.microsoft.com/samples/azure/azure-sphere-samples/helloworld/).
 
-   The `--EnableRTCoreDebugging` parameter requires administrator privilege because it installs USB drivers for the debugger.
+1. Prepare your device on Windows or Linux:
 
-1. Enter the following azsphere command:
+   **On Windows:**
 
-   `azsphere device enable-development --enablertcoredebugging`
+   1. Install the [GNU Arm Embedded toolchain](https://developer.arm.com/Tools%20and%20Software/GNU%20Toolchain).
 
-1. Close the window after the command completes because administrator privilege is no longer required. As a best practice, you should always use the lowest privilege that can accomplish a task.
+   1. Edit the System Environment Variables and set the value of the `ArmGnuPath` variable to the installation location of the GNU Arm Embedded toolchain.
 
-To prep your device on Linux:
+   1. Open a command-line interface using PowerShell or Windows command prompt with administrator privileges. The `--enable-rt-core-debugging` parameter requires administrator privilege because it installs USB drivers for the debugger.
 
-1. Enter the following azsphere command:
+   1. Enter the `az sphere device enable-development` command:
 
-   `azsphere device enable-development --enablertcoredebugging`
+       Azure Sphere extension for Azure CLI:
 
-## Set up hardware to display output
+       ```
+       az sphere device enable-development --resource-group MyResourceGroup --catalog MyCatalog --device <DeviceIdValue> --enable-rt-core-debugging
+       ```
+    
+       Azure Sphere CLI:
 
-To prepare your hardware to display output from the sample, see [Set up hardware to display output](https://docs.microsoft.com/azure-sphere/install/qs-real-time-application#set-up-hardware-to-display-output).
+       ```
+       azsphere device enable-development --enable-rt-core-debugging
+       ```
+
+   1. Close the window after the command completes because administrator privilege is no longer required. As a best practice, you should always use the lowest privilege that can accomplish a task.
+
+   **On Linux:**
+
+   1. Install the [GNU Arm Embedded toolchain](https://developer.arm.com/Tools%20and%20Software/GNU%20Toolchain).
+
+   1. Edit `~/.bashrc` and set the `ArmGnuPath` environment variable to the installation location of the GNU Arm Embedded toolchain by appending the following:
+
+       ```bash
+       ArmGnuPath=<Installation path>
+       ```
+
+   1. Enter the following command:
+
+       Azure Sphere extension for Azure CLI:
+
+       ```
+       az sphere device enable-development --resource-group MyResourceGroup --catalog MyCatalog --device <DeviceIdValue> --enable-rt-core-debugging
+       ```
+    
+       Azure Sphere CLI:
+
+       ```
+       azsphere device enable-development --enable-rt-core-debugging
+       ```
+
+1. Prepare your hardware to display output from the sample. See [Set up hardware to display output](https://learn.microsoft.com/azure-sphere/install/qs-real-time-application#set-up-hardware-to-display-output) for instructions.
 
 ## Build and run the sample
 
-See [Tutorial: Build a real-time capable application](https://docs.microsoft.com/azure-sphere/install/qs-real-time-application) to learn how to build and deploy this sample.
+See [Tutorial: Build a real-time capable application](https://learn.microsoft.com/azure-sphere/install/qs-real-time-application) to learn how to build and deploy this sample.
 
-## Observe the output
+### Observe the output
 
 The connected terminal emulator should display output from the HelloWorld_RTApp_MT3620_Baremetal program. The program sends the following words at one-second intervals:
 
-   `Tick`  
+   `Tick`
    `Tock`

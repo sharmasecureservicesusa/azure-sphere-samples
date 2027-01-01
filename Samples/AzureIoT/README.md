@@ -23,76 +23,92 @@ description: "Demonstrates how to use the Azure IoT APIs to communicate with Azu
 
 # Sample: Azure IoT
 
-This sample demonstrates how to use the Azure IoT SDK C APIs in an Azure Sphere application to communicate with Azure IoT Central or Azure IoT Hub. This sample can connect to the IoT hub in two ways. It can connect directly to an IoT hub with a device manually provisioned, or it can connect using the device provisioning service.
+This sample demonstrates how to use the Azure IoT SDK C APIs in an Azure Sphere application to communicate with [Azure IoT Hub](https://learn.microsoft.com/azure/iot-fundamentals/iot-introduction) or [Azure IoT Central](https://learn.microsoft.com/azure/iot-central/core/overview-iot-central).
 
-**IMPORTANT**: This sample application requires customization before it will compile and run. Follow the instructions in this README and in IoTCentral.md and/or IoTHub.md and/or IoTEdge.md to perform the necessary steps.
+**IMPORTANT**: Before you can compile and run the sample, you must configure an Azure IoT Hub application, and customize the sample to connect to it. Carefully follow the instructions in this README and in its linked topics.
 
-This application does the following:
+This sample application implements an example *thermometer* that works with Azure IoT Hub as follows:
 
-- Sends simulated temperature telemetry data to Azure IoT Central or an Azure IoT hub at regular intervals.
-- Sends a button-press event to Azure IoT Central or an Azure IoT hub when you press button A on the MT3620 development board.
-- Sends a simulated orientation state to Azure IoT Central or an Azure IoT hub when you press button B on the MT3620 development board.
-- Controls one of the LEDs on the MT3620 development board when you change a toggle setting on Azure IoT Central or when you edit the device twin on Azure IoT hub.
+1. Sends simulated *temperature* telemetry data at regular intervals, with a timestamp.
+1. Sends a simulated *thermometer moved* telemetry event (with timestamp) when button B is pressed.
+1. Reports a read-only string *serial number* device twin.
+1. Synchronizes a read/write boolean *Thermometer Telemetry Upload Enabled* device twin.
+   - This status is reflected by one of the LEDs on the MT3620 development board.
+   - This status can be turned on/off via the cloud or on the device itself by pressing button A.
+1. Implements a *display alert* direct method. For example, a cloud solution could call this method when it receives a temperature reading that is higher than a given threshold.
+1. Declares that it implements the *Azure Sphere Example Thermometer* model, consisting of this telemetry, device twin, and direct method by sending its [Azure IoT Plug and Play (PnP)](https://learn.microsoft.com/azure/iot-pnp/overview-iot-plug-and-play) model ID upon connection.
 
-Before you can run the sample, you must configure either an Azure IoT Central application or an Azure IoT Hub, and modify the sample's application manifest to enable it to connect to the Azure IoT resources that you configured.
+The sample uses the following Azure Sphere libraries.
 
-By default, this sample runs over a Wi-Fi connection to the internet. To use Ethernet instead, make the following changes:
-
-1. Configure Azure Sphere as described in [Connect Azure Sphere to Ethernet](https://docs.microsoft.com/azure-sphere/network/connect-ethernet).
-1. Add an Ethernet adapter to your hardware. If you are using an MT3620 RDB, see the [wiring instructions](../../HardwareDefinitions/mt3620_rdb/EthernetWiring.md).
-1. Add the following line to the Capabilities section of the app_manifest.json file:
-
-   `"NetworkConfig" : true`
-
-1. In main.c, ensure that the global constant networkInterface is set to "eth0". In source file AzureIoT/main.c, search for the following line:
-
-   `static const char networkInterface[] = "wlan0";`
-
-   and change it to:
-
-   `static const char networkInterface[] = "eth0";`
-
-1. In main.c, add the following lines before any other networking calls:
-
-    ```c
-     int err = Networking_SetInterfaceState("eth0", true);
-     if (err == -1) {
-           Log_Debug("Error setting interface state %d\n",errno);
-           return -1;
-       }
-    ```
-
-The sample uses the following Azure Sphere application libraries:
-
-|Library   |Purpose  |
+| Library | Purpose |
 |---------|---------|
-|log     |  Displays messages in the Device Output window during debugging  |
-| networking | Determines whether the device is connected to the internet |
-| gpio | Manages buttons A and B and LED 4 on the device |
-| storage | Opens the certificate file that is used to authenticate to the IoT Edge device |
-| [EventLoop](https://docs.microsoft.com/azure-sphere/reference/applibs-reference/applibs-eventloop/eventloop-overview) | Invoke handlers for timer events |
+| [eventloop](https://learn.microsoft.com/azure-sphere/reference/applibs-reference/applibs-eventloop/eventloop-overview) | Invokes handlers for timer events. |
+| [gpio](https://learn.microsoft.com/azure-sphere/reference/applibs-reference/applibs-gpio/gpio-overview) | Manages buttons A and B and LED 4 on the device. |
+| [log](https://learn.microsoft.com/azure-sphere/reference/applibs-reference/applibs-log/log-overview) | Displays messages in the **Device Output** window during debugging. |
+| [networking](https://learn.microsoft.com/azure-sphere/reference/applibs-reference/applibs-networking/networking-overview) | Determines whether the device is connected to the internet. |
+| [storage](https://learn.microsoft.com/azure-sphere/reference/applibs-reference/applibs-storage/storage-overview) | Opens the certificate file that is used to authenticate to the IoT Edge device. |
+
+## Contents
+
+| File/folder                    | Description |
+|--------------------------------|-------------|
+| `app_manifest.json`            | Application manifest file, which describes the resources. |
+| `CMakeLists.txt`               | CMake configuration file, which Contains the project information and is required for all builds. |
+| `CMakePresets.json`            | CMake presets file, which contains the information to configure the CMake project. |
+| `launch.vs.json`               | JSON file that tells Visual Studio how to deploy and debug the application. |
+| `LICENSE.txt`                  | The license for this sample application. |
+| `main.c`                       | Main C source code file. |
+| `README.md`                    | This README file. |
+| `READMEAddDPS.md`              | Instructions for changing the device authentication method to use Azure IoT Hub device provisioning service instead of direct authentication. |
+| `READMEAddIoTEdge.md`          | Instructions for adding an IoT Edge device that provides a filtering and data processing layer between your Azure Sphere device and IoT Hub. |
+| `READMEAddWebProxy.md`          | Instructions for adding web proxy support to the sample |
+| `READMEStartwithIoTCentral.md` | Instructions for customizing the sample to run with Azure IoT Central. |
+| `READMEStartwithIoTHub.md`     | Instructions for customizing the sample to run with Azure IoT Hub. |
+| `.vscode`                      | Folder containing the JSON files that configure Visual Studio Code for deploying and debugging the application. |
+| `HardwareDefinitions`          | Folder containing the hardware definition files for various Azure Sphere boards. |
 
 ## Prerequisites
 
-The sample requires the following software:
+This sample requires the following software and hardware:
 
-- Azure Sphere SDK version 21.01 or higher. At the command prompt, run **azsphere show-version** to check. Install [the Azure Sphere SDK](https://docs.microsoft.com/azure-sphere/install/install-sdk), if necessary.
-- An Azure subscription. If your organization does not already have one, you can set up a [free trial subscription](https://azure.microsoft.com/free/?v=17.15).
+- An [Azure Sphere development board](https://aka.ms/azurespheredevkits) that supports the [Sample Appliance](../../HardwareDefinitions) hardware requirements.
 
-## Preparation
+   **Note:** By default, the sample targets the [Reference Development Board](https://learn.microsoft.com/azure-sphere/hardware/mt3620-reference-board-design) design, which is implemented by the Seeed Studios MT3620 Development Board. To build the sample for different Azure Sphere hardware, change the value of the TARGET_HARDWARE variable in the `CMakeLists.txt` file. For detailed instructions, see the [Hardware Definitions README](../../HardwareDefinitions/README.md) file.
 
-**Note:** By default, this sample targets [MT3620 reference development board (RDB)](https://docs.microsoft.com/azure-sphere/hardware/mt3620-reference-board-design) hardware, like the MT3620 development kit from Seeed Studios. To build the sample for different Azure Sphere hardware, change the Target Hardware Definition Directory in the CMakeLists.txt file. For detailed instructions, see the [README file in the HardwareDefinitions folder](../../HardwareDefinitions/README.md).
+- Azure Sphere SDK version 24.03 or higher. At the command prompt, run `az sphere show-sdk-version` to check your SDK version. Install the latest [Azure Sphere SDK](https://learn.microsoft.com/azure-sphere/install/install-sdk), if necessary.
 
-1. Set up your Azure Sphere device and development environment as described in [Azure Sphere documentation](https://docs.microsoft.com/azure-sphere/install/overview).
-1. Clone the Azure Sphere Samples repository on GitHub and navigate to the AzureIoT folder.
+- An Azure subscription. If your organization does not already have a subscription, you can set up a [free trial subscription](https://azure.microsoft.com/free/?v=17.15).
+
+## Setup
+
+1. Set up your Azure Sphere device and development environment as described in [Azure Sphere documentation](https://learn.microsoft.com/azure-sphere/install/overview).
+1. Clone the [Azure Sphere samples](https://github.com/Azure/azure-sphere-samples) repository and find the *AzureIoT* sample in the *AzureIoT* folder or download the zip file from the [Microsoft samples browser](https://learn.microsoft.com/samples/browse/?expanded=azure&products=azure-sphere).
 1. Connect your Azure Sphere device to your computer by USB.
 1. Enable a network interface on your Azure Sphere device and verify that it is connected to the internet.
-1. Open an Azure Sphere Developer Command Prompt and enable application development on your device if you have not already done so:
+1. Open a command-line interface and enable application development on your device if you have not already done so by entering the `az sphere device enable-development` command.
+1. Configure networking on your device. You must either [set up WiFi](https://learn.microsoft.com/azure-sphere/install/configure-wifi#set-up-wi-fi-on-your-azure-sphere-device) or [set up Ethernet](https://learn.microsoft.com/azure-sphere/network/connect-ethernet) on your development board, depending on the type of network connection you are using.
 
-   **azsphere device enable-development**
+## Build and run the sample
 
-## Run the sample
+You can build this sample to run with either either Azure IoT Hub or Azure IoT Central:
 
-- [Run the sample with Azure IoT Central](./IoTCentral.md)
-- [Run the sample with an Azure IoT Hub](./IoTHub.md)
-- [Run the sample with an IoT Edge device](./IoTEdge.md)
+- Follow the [Azure IoT Hub instructions](./READMEStartWithIoTHub.md#step-2-configure-an-iot-hub-to-work-with-azure-sphere), beginning at step 2, to build the sample and run it with Azure IoT Hub.
+
+   - To change your device authentication method to use the device provisioning service instead of direct authentication, see [Connect via Azure IoT Hub device provisioning service](./READMEAddDPS.md).
+
+   - To add an IoT Edge device that provides a filtering and data processing layer between your Azure Sphere device and IoT Hub, see [Connect via Azure IoT Edge](./READMEAddIoTEdge.md).
+
+- Follow the [Azure IoT Central instructions](./READMEStartWithIoTCentral.md) to build the sample and run it with Azure IoT Central.
+
+## Further reference
+You may also be interested in the following related projects on the [Azure Sphere Gallery](https://github.com/Azure/azure-sphere-gallery):
+
+- [AzureIoT_StoreAndForward](https://github.com/Azure/azure-sphere-gallery/blob/main/AzureIoT_StoreAndForward) | This project shows how to add telemetry store and forward capability to the AzureIoT sample.
+- [AzureIoTMessageWithProperties](https://github.com/Azure/azure-sphere-gallery/blob/main/AzureIoTMessageWithProperties) | A project that shows how to add custom properties to an Azure IoT Hub telemetry message, which can then be used for message routing.
+
+**Note:** The files in this project can be reused. For an example, please view the [DeviceToCloud sample](https://github.com/Azure/azure-sphere-samples/tree/main/Samples/DeviceToCloud/ExternalMcuLowPower/AzureSphere_HighLevelApp/azure_iot).
+
+## Next steps
+
+- To learn more about Azure Sphere application development, see [Overview of Azure Sphere applications](https://learn.microsoft.com/azure-sphere/app-development/applications-overview).
+- To access a collection of unmaintained scripts, utilities, and functions, see the [Azure Sphere Gallery](https://github.com/Azure/azure-sphere-gallery#azure-sphere-gallery).
